@@ -1,0 +1,40 @@
+name: casacontrol
+description: Controle financeiro familiar com scanner de NFC-e
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Firebase
+  firebase_core: ^2.27.0
+  firebase_auth: ^4.17.4
+  cloud_firestore: ^4.15.4
+
+  # UI & fonts
+  google_fonts: ^6.2.1
+  fl_chart: ^0.67.0
+
+  # QR / Camera
+  mobile_scanner: ^3.5.6
+
+  # Utils
+  intl: ^0.19.0
+  uuid: ^4.3.3
+  shared_preferences: ^2.2.3
+  provider: ^6.1.2
+  http: ^1.2.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/
