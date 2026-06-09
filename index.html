@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0c10">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>CasaControl</title>
+  <link rel="manifest" href="manifest.json">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg: #0a0c10;
+      --card: rgba(255,255,255,0.03);
+      --border: rgba(255,255,255,0.07);
+      --cyan: #06b6d4;
+      --cyan-light: #22d3ee;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(6,182,212,0.1) 0%, transparent 50%),
+        radial-gradient(circle at 85% 80%, rgba(139,92,246,0.1) 0%, transparent 50%);
+      min-height: 100vh;
+      min-height: 100dvh;
+      overscroll-behavior: none;
+    }
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2a2c34; border-radius: 10px; }
+
+    /* Cards glassmorphism */
+    .glass {
+      background: var(--card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 1.25rem;
+    }
+    .glass-sm { border-radius: 0.875rem; }
+
+    /* Bottom nav */
+    #bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(10,12,16,0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 0.5rem 0;
+      padding-bottom: env(safe-area-inset-bottom, 0.5rem);
+      z-index: 100;
+    }
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 0.4rem 0.8rem;
+      border-radius: 0.75rem;
+      color: #6b7280;
+      font-size: 0.6rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+      background: none;
+      min-width: 52px;
+    }
+    .nav-btn svg { width: 22px; height: 22px; stroke-width: 1.7; }
+    .nav-btn.active {
+      color: var(--cyan-light);
+      background: rgba(6,182,212,0.12);
+    }
+    .nav-btn.active svg { stroke: var(--cyan-light); }
+
+    /* Screens */
+    .screen { display: none; padding-bottom: 80px; }
+    .screen.active { display: block; }
+
+    /* Inputs */
+    input, select, textarea {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 0.875rem;
+      padding: 0.75rem 1rem;
+      color: #f0f2f5;
+      width: 100%;
+      font-size: 0.875rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(6,182,212,0.15);
+    }
+    input::placeholder { color: #4b5563; }
+    select option { background: #1a1d26; }
+
+    /* Buttons */
+    .btn {
+      padding: 0.75rem 1.25rem;
+      border-radius: 0.875rem;
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      justify-content: center;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(95deg, #0891b2, #2563eb);
+      color: white;
+      box-shadow: 0 4px 12px rgba(6,182,212,0.25);
+    }
+    .btn-success {
+      background: linear-gradient(95deg, #059669, #10b981);
+      color: white;
+    }
+    .btn-danger {
+      background: rgba(239,68,68,0.15);
+      color: #f87171;
+      border: 1px solid rgba(239,68,68,0.2);
+    }
+    .btn-ghost {
+      background: rgba(255,255,255,0.06);
+      color: #d1d5db;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .btn-full { width: 100%; }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      display: flex;
+      align-items: flex-end;
+      padding: 0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+    .modal-sheet {
+      background: #13151e;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-bottom: none;
+      border-radius: 1.5rem 1.5rem 0 0;
+      width: 100%;
+      padding: 1.5rem;
+      padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+      transform: translateY(100%);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .modal-overlay.open .modal-sheet {
+      transform: translateY(0);
+    }
+    .modal-handle {
+      width: 40px;
+      height: 4px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 2px;
+      margin: 0 auto 1.25rem;
+    }
+
+    /* Stats card */
+    .stat-card {
+      background: linear-gradient(145deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 1.25rem;
+      padding: 1rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: -30px;
+      right: -30px;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      opacity: 0.08;
+    }
+    .stat-card.cyan::before { background: #06b6d4; }
+    .stat-card.green::before { background: #10b981; }
+    .stat-card.red::before { background: #f43f5e; }
+    .stat-card.purple::before { background: #8b5cf6; }
+
+    /* Progress bar */
+    .progress-track {
+      background: rgba(255,255,255,0.06);
+      border-radius: 999px;
+      height: 6px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.6s ease;
+    }
+
+    /* Badge */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+
+    /* Transaction row */
+    .tx-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.875rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .tx-row:last-child { border-bottom: none; }
+    .tx-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 1.1rem;
+    }
+
+    /* Header mobile */
+    .mobile-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem;
+      padding-top: calc(1rem + env(safe-area-inset-top, 0px));
+    }
+
+    /* Category pill */
+    .cat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 500;
+    }
+
+    /* Floating action button */
+    .fab {
+      position: fixed;
+      bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+      right: 1rem;
+      width: 52px;
+      height: 52px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #06b6d4, #3b82f6);
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(6,182,212,0.4);
+      transition: all 0.15s;
+      z-index: 50;
+    }
+    .fab:active { transform: scale(0.93); }
+    .fab svg { width: 24px; height: 24px; stroke: white; stroke-width: 2; }
+
+    /* Card scanner */
+    .scan-zone {
+      border: 2px dashed rgba(6,182,212,0.4);
+      border-radius: 1.25rem;
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      background: rgba(6,182,212,0.04);
+      transition: all 0.2s;
+    }
+    .scan-zone.active {
+      border-color: var(--cyan);
+      background: rgba(6,182,212,0.08);
+    }
+
+    /* Animação do bg */
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-15px); }
+    }
+    .blob { animation: float 8s ease-in-out infinite; }
+    .blob2 { animation: float 10s ease-in-out infinite reverse; }
+
+    /* Skeleton loader */
+    .skeleton {
+      background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.04) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 0.5rem;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: calc(80px + env(safe-area-inset-bottom, 0px) + 0.75rem);
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1a1d26;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 0.875rem;
+      padding: 0.625rem 1.125rem;
+      font-size: 0.82rem;
+      font-weight: 500;
+      white-space: nowrap;
+      z-index: 300;
+      opacity: 0;
+      transition: all 0.3s;
+      pointer-events: none;
+      max-width: 90vw;
+      text-align: center;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body class="text-gray-200 antialiased">
+
+  <!-- Orbs de fundo -->
+  <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none" aria-hidden="true">
+    <div class="blob absolute -top-20 -left-20 w-72 h-72 bg-cyan-600 rounded-full filter blur-[100px] opacity-10"></div>
+    <div class="blob2 absolute -bottom-20 -right-10 w-80 h-80 bg-purple-700 rounded-full filter blur-[120px] opacity-10"></div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <!-- ==================== MODAL DESPESA ==================== -->
+  <div id="modal-expense" class="modal-overlay" onclick="closeModal('modal-expense')">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="modal-handle"></div>
+      <h3 class="text-base font-semibold mb-4">Nova Despesa</h3>
+      <div class="space-y-3">
+        <input type="text" id="exp-desc" placeholder="Descrição (ex: Mercado, Farmácia)">
+        <div class="grid grid-cols-2 gap-3">
+          <input type="number" id="exp-valor" placeholder="Valor (R$)" step="0.01" min="0" inputmode="decimal">
+          <input type="date" id="exp-data">
+        </div>
+        <select id="exp-cat">
+          <option value="">Categoria</option>
+          <option value="🛒 Mercado">🛒 Mercado</option>
+          <option value="💊 Saúde">💊 Saúde</option>
+          <option value="⛽ Combustível">⛽ Combustível</option>
+          <option value="🎭 Lazer">🎭 Lazer</option>
+          <option value="🍔 Alimentação">🍔 Alimentação</option>
+          <option value="🏠 Moradia">🏠 Moradia</option>
+          <option value="📦 Outros">📦 Outros</option>
+        </select>
+        <div class="flex gap-2 pt-1">
+          <button class="btn btn-ghost flex-1" onclick="closeModal('modal-expense')">Cancelar</button>
+          <button class="btn btn-primary flex-1" onclick="salvarDespesa()">Salvar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL RECEITA ==================== -->
+  <div id="modal-income" class="modal-overlay" onclick="closeModal('modal-income')">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="modal-handle"></div>
+      <h3 class="text-base font-semibold mb-4">Nova Receita</h3>
+      <div class="space-y-3">
+        <input type="text" id="inc-fonte" placeholder="Fonte (ex: Salário, Freela)">
+        <div class="grid grid-cols-2 gap-3">
+          <input type="number" id="inc-valor" placeholder="Valor (R$)" step="0.01" min="0" inputmode="decimal">
+          <input type="date" id="inc-data">
+        </div>
+        <select id="inc-cat">
+          <option value="">Categoria</option>
+          <option value="💼 Salário">💼 Salário</option>
+          <option value="💻 Freela">💻 Freela</option>
+          <option value="📈 Investimento">📈 Investimento</option>
+          <option value="🎁 Presente">🎁 Presente</option>
+          <option value="📦 Outros">📦 Outros</option>
+        </select>
+        <div class="flex gap-2 pt-1">
+          <button class="btn btn-ghost flex-1" onclick="closeModal('modal-income')">Cancelar</button>
+          <button class="btn btn-success flex-1" onclick="salvarReceita()">Salvar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL NOTA FISCAL ==================== -->
+  <div id="modal-invoice" class="modal-overlay" onclick="closeModal('modal-invoice')">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="modal-handle"></div>
+      <h3 class="text-base font-semibold mb-1">Nota Escaneada</h3>
+      <p class="text-xs text-gray-500 mb-4">Confirme os dados antes de salvar</p>
+      <div id="invoice-preview" class="glass glass-sm p-3 mb-4 space-y-2 text-sm"></div>
+      <div class="flex gap-2">
+        <button class="btn btn-ghost flex-1" onclick="closeModal('modal-invoice')">Cancelar</button>
+        <button class="btn btn-success flex-1" onclick="confirmarNota()">Salvar compra</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREENS ==================== -->
+
+  <!-- DASHBOARD -->
+  <div id="screen-dashboard" class="screen active">
+    <div class="mobile-header">
+      <div>
+        <p class="text-xs text-gray-500">Olá, família 👋</p>
+        <h1 class="text-lg font-bold bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">CasaControl</h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-xs text-gray-500" id="current-month"></span>
+        <div class="w-9 h-9 rounded-xl bg-cyan-500/10 flex items-center justify-center text-base">🏠</div>
+      </div>
+    </div>
+
+    <div class="px-4 space-y-4">
+      <!-- Saldo principal -->
+      <div class="stat-card cyan text-center py-6">
+        <p class="text-xs text-gray-400 mb-1">Saldo atual</p>
+        <p class="text-4xl font-bold text-white" id="dash-saldo">R$ 0,00</p>
+        <p class="text-xs text-gray-500 mt-2">Atualizado agora</p>
+      </div>
+
+      <!-- Grid de stats -->
+      <div class="grid grid-cols-2 gap-3">
+        <div class="stat-card green">
+          <p class="text-xs text-gray-400 mb-0.5">Receitas</p>
+          <p class="text-lg font-bold text-emerald-400" id="dash-receitas">R$ 0,00</p>
+          <p class="text-xs text-gray-500">este mês</p>
+        </div>
+        <div class="stat-card red">
+          <p class="text-xs text-gray-400 mb-0.5">Despesas</p>
+          <p class="text-lg font-bold text-rose-400" id="dash-despesas">R$ 0,00</p>
+          <p class="text-xs text-gray-500">este mês</p>
+        </div>
+      </div>
+
+      <!-- Gastos por categoria -->
+      <div class="glass p-4">
+        <div class="flex justify-between items-center mb-3">
+          <p class="text-sm font-semibold">Gastos por categoria</p>
+          <span class="text-xs text-gray-500" id="cat-month"></span>
+        </div>
+        <div id="category-bars" class="space-y-3"></div>
+      </div>
+
+      <!-- Contas próximas -->
+      <div class="glass p-4">
+        <p class="text-sm font-semibold mb-3">📅 Contas próximas</p>
+        <div id="bills-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Últimos lançamentos -->
+      <div class="glass p-4">
+        <div class="flex justify-between items-center mb-1">
+          <p class="text-sm font-semibold">Últimos lançamentos</p>
+          <button class="text-xs text-cyan-400" onclick="showScreen('expenses')">Ver todos</button>
+        </div>
+        <div id="recent-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DESPESAS -->
+  <div id="screen-expenses" class="screen">
+    <div class="mobile-header">
+      <h2 class="text-lg font-bold">Despesas</h2>
+      <span class="badge" style="background:rgba(244,63,94,0.15);color:#fb7185;">
+        <span id="expense-count">0</span> registros
+      </span>
+    </div>
+    <div class="px-4">
+      <div class="glass glass-sm p-3 mb-4 flex gap-2">
+        <input type="text" id="exp-search" placeholder="🔍  Buscar despesa..." oninput="filterExpenses()" class="flex-1 py-2">
+        <select id="exp-filter-cat" onchange="filterExpenses()" class="text-xs w-32">
+          <option value="">Todas</option>
+          <option value="🛒 Mercado">Mercado</option>
+          <option value="💊 Saúde">Saúde</option>
+          <option value="⛽ Combustível">Combustível</option>
+          <option value="🎭 Lazer">Lazer</option>
+          <option value="🍔 Alimentação">Alimentação</option>
+          <option value="🏠 Moradia">Moradia</option>
+          <option value="📦 Outros">Outros</option>
+        </select>
+      </div>
+      <div id="expenses-list" class="glass p-4"></div>
+    </div>
+    <button class="fab" onclick="openModal('modal-expense')">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+
+  <!-- RECEITAS -->
+  <div id="screen-incomes" class="screen">
+    <div class="mobile-header">
+      <h2 class="text-lg font-bold">Receitas</h2>
+      <span class="badge" style="background:rgba(16,185,129,0.15);color:#34d399;">
+        <span id="income-count">0</span> registros
+      </span>
+    </div>
+    <div class="px-4">
+      <div id="incomes-list" class="glass p-4"></div>
+    </div>
+    <button class="fab" onclick="openModal('modal-income')" style="background:linear-gradient(135deg,#059669,#10b981);box-shadow:0 4px 20px rgba(16,185,129,0.4)">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+
+  <!-- SCANNER -->
+  <div id="screen-scan" class="screen">
+    <div class="mobile-header">
+      <h2 class="text-lg font-bold">Escanear NFC-e</h2>
+    </div>
+    <div class="px-4 space-y-4">
+      <div class="scan-zone" id="scan-zone">
+        <div class="w-16 h-16 rounded-2xl bg-cyan-500/10 flex items-center justify-center mx-auto mb-3">
+          <svg class="w-8 h-8 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>
+            <rect x="7" y="7" width="3" height="3" rx="0.5"/><rect x="14" y="7" width="3" height="3" rx="0.5"/>
+            <rect x="7" y="14" width="3" height="3" rx="0.5"/><path d="M14 14h3v3"/>
+          </svg>
+        </div>
+        <p class="font-semibold text-sm">Aponte para o QR Code</p>
+        <p class="text-xs text-gray-500 mt-1">da nota fiscal eletrônica</p>
+      </div>
+
+      <div class="glass p-4 space-y-3">
+        <p class="text-xs text-gray-400 font-medium uppercase tracking-wide">Ou cole manualmente</p>
+        <input type="url" id="qr-url" placeholder="URL do QR Code da NFC-e" inputmode="url">
+        <button class="btn btn-primary btn-full" onclick="processarNFCe()">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Processar nota
+        </button>
+      </div>
+
+      <div class="glass p-4">
+        <p class="text-xs text-gray-400 font-medium uppercase tracking-wide mb-3">Notas salvas</p>
+        <div id="scan-history" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- METAS -->
+  <div id="screen-goals" class="screen">
+    <div class="mobile-header">
+      <h2 class="text-lg font-bold">Metas</h2>
+    </div>
+    <div class="px-4 space-y-4">
+      <div class="glass p-4">
+        <div class="flex justify-between items-start mb-3">
+          <div>
+            <p class="font-semibold text-sm">🛡️ Reserva de emergência</p>
+            <p class="text-xs text-gray-500 mt-0.5">Meta: R$ 15.000,00</p>
+          </div>
+          <span class="badge" style="background:rgba(6,182,212,0.12);color:#22d3ee;">53%</span>
+        </div>
+        <div class="progress-track mb-2">
+          <div class="progress-fill bg-gradient-to-r from-cyan-500 to-blue-500" style="width:53%"></div>
+        </div>
+        <p class="text-xs text-gray-500">R$ 8.000,00 economizados</p>
+      </div>
+
+      <div class="glass p-4">
+        <div class="flex justify-between items-start mb-3">
+          <div>
+            <p class="font-semibold text-sm">✈️ Viagem Disney</p>
+            <p class="text-xs text-gray-500 mt-0.5">Meta: R$ 12.000,00</p>
+          </div>
+          <span class="badge" style="background:rgba(245,158,11,0.12);color:#fbbf24;">21%</span>
+        </div>
+        <div class="progress-track mb-2">
+          <div class="progress-fill bg-gradient-to-r from-amber-400 to-orange-500" style="width:21%"></div>
+        </div>
+        <p class="text-xs text-gray-500">R$ 2.500,00 economizados</p>
+      </div>
+
+      <div class="glass p-4">
+        <div class="flex justify-between items-start mb-3">
+          <div>
+            <p class="font-semibold text-sm">🚗 Troca do carro</p>
+            <p class="text-xs text-gray-500 mt-0.5">Meta: R$ 30.000,00</p>
+          </div>
+          <span class="badge" style="background:rgba(139,92,246,0.12);color:#a78bfa;">10%</span>
+        </div>
+        <div class="progress-track mb-2">
+          <div class="progress-fill bg-gradient-to-r from-purple-500 to-violet-500" style="width:10%"></div>
+        </div>
+        <p class="text-xs text-gray-500">R$ 3.000,00 economizados</p>
+      </div>
+
+      <button class="btn btn-ghost btn-full text-xs">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        Nova meta
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== BOTTOM NAV ==================== -->
+  <nav id="bottom-nav">
+    <button class="nav-btn active" data-screen="dashboard" onclick="showScreen('dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      Início
+    </button>
+    <button class="nav-btn" data-screen="expenses" onclick="showScreen('expenses')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      Despesas
+    </button>
+    <button class="nav-btn" data-screen="scan" onclick="showScreen('scan')" style="padding: 0.4rem 0.4rem;">
+      <div style="background:linear-gradient(135deg,#06b6d4,#3b82f6);border-radius:999px;width:46px;height:46px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 12px rgba(6,182,212,0.4);margin-bottom:-4px;">
+        <svg style="width:22px;height:22px;stroke:white;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+      </div>
+      Scan
+    </button>
+    <button class="nav-btn" data-screen="incomes" onclick="showScreen('incomes')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+      Receitas
+    </button>
+    <button class="nav-btn" data-screen="goals" onclick="showScreen('goals')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+      Metas
+    </button>
+  </nav>
+
+  <script>
+    // ==================== STATE ====================
+    const state = {
+      despesas: [
+        { id: 1, data: '2026-06-05', descricao: 'Supermercado Plus', categoria: '🛒 Mercado', valor: 342.90 },
+        { id: 2, data: '2026-06-03', descricao: 'Farmácia DrogaVida', categoria: '💊 Saúde', valor: 67.30 },
+        { id: 3, data: '2026-06-02', descricao: 'Gasolina', categoria: '⛽ Combustível', valor: 180.00 },
+        { id: 4, data: '2026-06-01', descricao: 'Cinema + Jantar', categoria: '🎭 Lazer', valor: 120.00 },
+      ],
+      receitas: [
+        { id: 1, data: '2026-06-01', fonte: 'Salário', categoria: '💼 Salário', valor: 5200.00 },
+        { id: 2, data: '2026-06-10', fonte: 'Freela web', categoria: '💻 Freela', valor: 800.00 },
+      ],
+      historico: [
+        { id: 1, mercado: 'Supermercado Bom Preço', total: 157.90, data: '2026-06-02', produtos: ['Arroz 5kg', 'Feijão 1kg', 'Óleo 900ml'] }
+      ],
+      contas: [
+        { nome: 'Energia', valor: 187.00, vence: '15/06' },
+        { nome: 'Internet', valor: 129.90, vence: '20/06' },
+        { nome: 'Plano Saúde', valor: 540.00, vence: '28/06' },
+      ],
+      nextId: 10,
+      notaTemp: null,
+    };
+
+    // ==================== UTILS ====================
+    const fmt = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const today = () => new Date().toISOString().slice(0, 10);
+    let toastTimer;
+    function toast(msg, type = 'info') {
+      const el = document.getElementById('toast');
+      const colors = { info: '#22d3ee', success: '#34d399', error: '#fb7185' };
+      el.style.color = colors[type] || colors.info;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+    function catColor(cat) {
+      const map = {
+        '🛒 Mercado': { bg: 'rgba(6,182,212,0.12)', color: '#22d3ee' },
+        '💊 Saúde': { bg: 'rgba(236,72,153,0.12)', color: '#f472b6' },
+        '⛽ Combustível': { bg: 'rgba(99,102,241,0.12)', color: '#a5b4fc' },
+        '🎭 Lazer': { bg: 'rgba(244,63,94,0.12)', color: '#fb7185' },
+        '🍔 Alimentação': { bg: 'rgba(245,158,11,0.12)', color: '#fbbf24' },
+        '🏠 Moradia': { bg: 'rgba(16,185,129,0.12)', color: '#34d399' },
+        '📦 Outros': { bg: 'rgba(156,163,175,0.12)', color: '#9ca3af' },
+      };
+      return map[cat] || { bg: 'rgba(255,255,255,0.06)', color: '#9ca3af' };
+    }
+
+    // ==================== MODAL ====================
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    // ==================== NAVIGATION ====================
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('screen-' + id)?.classList.add('active');
+      document.querySelector(`[data-screen="${id}"]`)?.classList.add('active');
+      if (id === 'expenses') renderExpenses();
+      if (id === 'incomes') renderIncomes();
+      if (id === 'scan') renderScanHistory();
+      if (id === 'dashboard') renderDashboard();
+    }
+
+    // ==================== DASHBOARD ====================
+    function renderDashboard() {
+      const now = new Date();
+      const label = now.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+      document.getElementById('current-month').textContent = label;
+      document.getElementById('cat-month').textContent = now.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
+
+      const totalReceitas = state.receitas.reduce((a, r) => a + r.valor, 0);
+      const totalDespesas = state.despesas.reduce((a, d) => a + d.valor, 0);
+      const saldo = totalReceitas - totalDespesas;
+
+      document.getElementById('dash-saldo').textContent = fmt(saldo);
+      document.getElementById('dash-receitas').textContent = fmt(totalReceitas);
+      document.getElementById('dash-despesas').textContent = fmt(totalDespesas);
+
+      // Category bars
+      const cats = {};
+      state.despesas.forEach(d => { cats[d.categoria] = (cats[d.categoria] || 0) + d.valor; });
+      const maxVal = Math.max(...Object.values(cats), 1);
+      const catBars = document.getElementById('category-bars');
+      catBars.innerHTML = Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([cat, val]) => {
+        const pct = (val / totalDespesas * 100).toFixed(0);
+        const c = catColor(cat);
+        return `<div>
+          <div class="flex justify-between text-xs mb-1">
+            <span>${cat}</span>
+            <span class="text-gray-400">${fmt(val)} <span class="text-gray-600">${pct}%</span></span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${(val/maxVal*100).toFixed(0)}%;background:${c.color}"></div>
+          </div>
+        </div>`;
+      }).join('') || '<p class="text-xs text-gray-500">Nenhuma despesa ainda</p>';
+
+      // Bills
+      document.getElementById('bills-list').innerHTML = state.contas.map((c, i) => {
+        const urgente = i === 2;
+        return `<div class="flex justify-between items-center text-sm py-1">
+          <span>${c.nome}</span>
+          <div class="text-right">
+            <span class="${urgente ? 'text-rose-400' : 'text-amber-400'} font-medium">${fmt(c.valor)}</span>
+            <span class="text-gray-500 text-xs block">vence ${c.vence}</span>
+          </div>
+        </div>`;
+      }).join('');
+
+      // Recent transactions (last 4)
+      const all = [
+        ...state.despesas.map(d => ({ ...d, tipo: 'despesa' })),
+        ...state.receitas.map(r => ({ ...r, descricao: r.fonte, tipo: 'receita' }))
+      ].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 4);
+      document.getElementById('recent-list').innerHTML = all.map(tx => {
+        const isExp = tx.tipo === 'despesa';
+        return `<div class="tx-row">
+          <div class="tx-icon" style="background:${isExp ? 'rgba(244,63,94,0.12)' : 'rgba(16,185,129,0.12)'}">
+            ${isExp ? '💸' : '💰'}
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium truncate">${tx.descricao}</p>
+            <p class="text-xs text-gray-500">${tx.data}</p>
+          </div>
+          <p class="text-sm font-semibold ${isExp ? 'text-rose-400' : 'text-emerald-400'} shrink-0">
+            ${isExp ? '-' : '+'}${fmt(tx.valor)}
+          </p>
+        </div>`;
+      }).join('') || '<p class="text-xs text-gray-500 py-2">Sem lançamentos</p>';
+    }
+
+    // ==================== DESPESAS ====================
+    function renderExpenses(list = state.despesas) {
+      document.getElementById('expense-count').textContent = state.despesas.length;
+      const el = document.getElementById('expenses-list');
+      if (!list.length) {
+        el.innerHTML = '<p class="text-sm text-gray-500 text-center py-6">Nenhuma despesa encontrada</p>';
+        return;
+      }
+      el.innerHTML = list.map(d => {
+        const c = catColor(d.categoria);
+        return `<div class="tx-row">
+          <div class="tx-icon" style="background:${c.bg};color:${c.color};font-size:1.1rem">
+            ${d.categoria.split(' ')[0]}
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium truncate">${d.descricao}</p>
+            <div class="flex items-center gap-1 mt-0.5">
+              <span class="text-xs text-gray-500">${d.data}</span>
+              <span class="text-gray-700">·</span>
+              <span class="text-xs" style="color:${c.color}">${d.categoria.replace(/^\S+\s/, '')}</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <p class="text-sm font-semibold text-rose-400">-${fmt(d.valor)}</p>
+            <button onclick="deletarDespesa(${d.id})" class="w-7 h-7 rounded-lg bg-red-500/10 flex items-center justify-center text-red-400 text-xs hover:bg-red-500/20">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            </button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function filterExpenses() {
+      const q = document.getElementById('exp-search').value.toLowerCase();
+      const cat = document.getElementById('exp-filter-cat').value;
+      const filtered = state.despesas.filter(d =>
+        d.descricao.toLowerCase().includes(q) && (!cat || d.categoria === cat)
+      );
+      renderExpenses(filtered);
+    }
+
+    function salvarDespesa() {
+      const desc = document.getElementById('exp-desc').value.trim();
+      const valor = parseFloat(document.getElementById('exp-valor').value);
+      const data = document.getElementById('exp-data').value || today();
+      const cat = document.getElementById('exp-cat').value || '📦 Outros';
+      if (!desc || !valor || valor <= 0) { toast('Preencha descrição e valor', 'error'); return; }
+      state.despesas.unshift({ id: state.nextId++, descricao: desc, valor, data, categoria: cat });
+      closeModal('modal-expense');
+      ['exp-desc','exp-valor','exp-data'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('exp-cat').value = '';
+      renderExpenses();
+      renderDashboard();
+      toast('Despesa adicionada ✓', 'success');
+    }
+
+    function deletarDespesa(id) {
+      state.despesas = state.despesas.filter(d => d.id !== id);
+      renderExpenses();
+      renderDashboard();
+      toast('Despesa removida');
+    }
+
+    // ==================== RECEITAS ====================
+    function renderIncomes() {
+      document.getElementById('income-count').textContent = state.receitas.length;
+      const el = document.getElementById('incomes-list');
+      if (!state.receitas.length) {
+        el.innerHTML = '<p class="text-sm text-gray-500 text-center py-6">Nenhuma receita ainda</p>';
+        return;
+      }
+      el.innerHTML = state.receitas.map(r => `<div class="tx-row">
+        <div class="tx-icon" style="background:rgba(16,185,129,0.12);font-size:1.1rem">
+          ${r.categoria.split(' ')[0]}
+        </div>
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-medium truncate">${r.fonte}</p>
+          <div class="flex items-center gap-1 mt-0.5">
+            <span class="text-xs text-gray-500">${r.data}</span>
+            <span class="text-gray-700">·</span>
+            <span class="text-xs text-emerald-500">${r.categoria.replace(/^\S+\s/, '')}</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <p class="text-sm font-semibold text-emerald-400">+${fmt(r.valor)}</p>
+          <button onclick="deletarReceita(${r.id})" class="w-7 h-7 rounded-lg bg-red-500/10 flex items-center justify-center text-red-400">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          </button>
+        </div>
+      </div>`).join('');
+    }
+
+    function salvarReceita() {
+      const fonte = document.getElementById('inc-fonte').value.trim();
+      const valor = parseFloat(document.getElementById('inc-valor').value);
+      const data = document.getElementById('inc-data').value || today();
+      const cat = document.getElementById('inc-cat').value || '📦 Outros';
+      if (!fonte || !valor || valor <= 0) { toast('Preencha fonte e valor', 'error'); return; }
+      state.receitas.unshift({ id: state.nextId++, fonte, valor, data, categoria: cat });
+      closeModal('modal-income');
+      ['inc-fonte','inc-valor','inc-data'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('inc-cat').value = '';
+      renderIncomes();
+      renderDashboard();
+      toast('Receita adicionada ✓', 'success');
+    }
+
+    function deletarReceita(id) {
+      state.receitas = state.receitas.filter(r => r.id !== id);
+      renderIncomes();
+      renderDashboard();
+      toast('Receita removida');
+    }
+
+    // ==================== SCANNER NFC-e ====================
+    function renderScanHistory() {
+      const el = document.getElementById('scan-history');
+      if (!state.historico.length) {
+        el.innerHTML = '<p class="text-xs text-gray-500">Nenhuma nota escaneada</p>';
+        return;
+      }
+      el.innerHTML = state.historico.map(h => `<div class="glass glass-sm p-3">
+        <div class="flex justify-between items-start">
+          <div>
+            <p class="text-sm font-medium">${h.mercado}</p>
+            <p class="text-xs text-gray-500 mt-0.5">${h.data} · ${h.produtos.length} itens</p>
+          </div>
+          <p class="text-sm font-bold text-rose-400">-${fmt(h.total)}</p>
+        </div>
+        <p class="text-xs text-gray-600 mt-1 truncate">${h.produtos.join(', ')}</p>
+      </div>`).join('');
+    }
+
+    function processarNFCe() {
+      const url = document.getElementById('qr-url').value.trim();
+      if (!url) { toast('Cole a URL da NFC-e', 'error'); return; }
+      // Simulação de parsing da nota
+      const nota = {
+        mercado: 'Supermercado Exemplo',
+        cnpj: '12.345.678/0001-90',
+        total: 187.45,
+        data: today(),
+        produtos: ['Arroz 5kg x2 — R$ 34,80', 'Óleo 900ml — R$ 8,90', 'Café 500g — R$ 22,00', 'Outros itens — R$ 121,75']
+      };
+      state.notaTemp = nota;
+      document.getElementById('invoice-preview').innerHTML = `
+        <div class="flex justify-between text-xs text-gray-400 pb-2 border-b border-white/5">
+          <span>${nota.mercado}</span><span>CNPJ: ${nota.cnpj}</span>
+        </div>
+        ${nota.produtos.map(p => `<p class="text-xs text-gray-300">• ${p}</p>`).join('')}
+        <div class="flex justify-between text-sm font-semibold pt-2 border-t border-white/5 mt-1">
+          <span>Total</span><span class="text-rose-400">${fmt(nota.total)}</span>
+        </div>`;
+      openModal('modal-invoice');
+    }
+
+    function confirmarNota() {
+      if (!state.notaTemp) return;
+      const nota = state.notaTemp;
+      state.historico.unshift({ id: state.nextId++, ...nota });
+      state.despesas.unshift({ id: state.nextId++, descricao: nota.mercado, categoria: '🛒 Mercado', valor: nota.total, data: nota.data });
+      document.getElementById('qr-url').value = '';
+      state.notaTemp = null;
+      closeModal('modal-invoice');
+      renderScanHistory();
+      renderDashboard();
+      toast('Nota fiscal salva! ✓', 'success');
+    }
+
+    // ==================== INIT ====================
+    (function init() {
+      // Preencher data de hoje nos inputs
+      document.getElementById('exp-data').value = today();
+      document.getElementById('inc-data').value = today();
+      renderDashboard();
+    })();
+  </script>
+</body>
+</html>
